@@ -135,68 +135,57 @@ const Detect = () => {
     }
 
     if (webcamRunning === true) {
-      setWebcamRunning(false);
-      cancelAnimationFrame(requestRef.current);
-      setCurrentImage(null);
+  setWebcamRunning(false);
+  cancelAnimationFrame(requestRef.current);
+  setCurrentImage(null);
 
-      const endTime = new Date();
+  if (detectedData.length === 0) return; // nothing detected yet
 
-      const timeElapsed = (
-        (endTime.getTime() - startTime.getTime()) /
-        1000
-      ).toFixed(2);
+  const endTime = new Date();
+  const timeElapsed = ((endTime.getTime() - startTime.getTime()) / 1000).toFixed(2);
 
-      // Remove empty values
-      const nonEmptyData = detectedData.filter(
-        (data) => data.SignDetected !== "" && data.DetectedScore !== ""
-      );
+  const nonEmptyData = detectedData.filter(
+    (data) => data.SignDetected !== "" && data.DetectedScore !== ""
+  );
 
-      //to filter continous same signs in an array
-      const resultArray = [];
-      let current = nonEmptyData[0];
+  if (nonEmptyData.length === 0) return; // prevent crash if nothing detected
 
-      for (let i = 1; i < nonEmptyData.length; i++) {
-        if (nonEmptyData[i].SignDetected !== current.SignDetected) {
-          resultArray.push(current);
-          current = nonEmptyData[i];
-        }
-      }
+  // to filter continuous same signs in an array
+  const resultArray = [];
+  let current = nonEmptyData[0];
 
+  for (let i = 1; i < nonEmptyData.length; i++) {
+    if (nonEmptyData[i].SignDetected !== current.SignDetected) {
       resultArray.push(current);
-
-      //calculate count for each repeated sign
-      const countMap = new Map();
-
-      for (const item of resultArray) {
-        const count = countMap.get(item.SignDetected) || 0;
-        countMap.set(item.SignDetected, count + 1);
-      }
-
-      const sortedArray = Array.from(countMap.entries()).sort(
-        (a, b) => b[1] - a[1]
-      );
-
-      const outputArray = sortedArray
-        .slice(0, 5)
-        .map(([sign, count]) => ({ SignDetected: sign, count }));
-
-      // object to send to action creator
-      const data = {
-        signsPerformed: outputArray,
-        id: uuidv4(),
-        username: user?.name,
-        userId: user?.userId,
-        createdAt: String(endTime),
-        secondsSpent: Number(timeElapsed),
-      };
-
-      dispatch(addSignData(data));
-      setDetectedData([]);
-    } else {
-      setWebcamRunning(true);
-      startTime = new Date();
-      requestRef.current = requestAnimationFrame(animate);
+      current = nonEmptyData[i];
     }
+  }
+  resultArray.push(current);
+
+  // calculate count for each repeated sign
+  const countMap = new Map();
+  for (const item of resultArray) {
+    const count = countMap.get(item.SignDetected) || 0;
+    countMap.set(item.SignDetected, count + 1);
+  }
+
+  const sortedArray = Array.from(countMap.entries()).sort(
+    (a, b) => b[1] - a[1]
+  );
+
+  const outputArray = sortedArray
+    .slice(0, 5)
+    .map(([sign, count]) => ({ SignDetected: sign, count }));
+
+  // optional: skip Redux dispatch if you removed Firebase
+  // dispatch(addSignData({...}));
+  setDetectedData([]);
+} else {
+  setWebcamRunning(true);
+  startTime = new Date();
+  requestRef.current = requestAnimationFrame(animate);
+}
+
   }, [
     webcamRunning,
     gestureRecognizer,
@@ -214,8 +203,7 @@ const Detect = () => {
       );
       const recognizer = await GestureRecognizer.createFromOptions(vision, {
         baseOptions: {
-          modelAssetPath:
-            process.env.REACT_APP_FIREBASE_STORAGE_TRAINED_MODEL_25_04_2023,
+          modelAssetPath: "/sign_language_recognizer_25-04-2023.task",
         },
         numHands: 2,
         runningMode: runningMode,
@@ -225,62 +213,44 @@ const Detect = () => {
     loadGestureRecognizer();
   }, [runningMode]);
 
-  return (
-    <>
-      <div className="signlang_detection-container">
-        {accessToken ? (
-          <>
-            <div style={{ position: "relative" }}>
-              <Webcam
-                audio={false}
-                ref={webcamRef}
-                // screenshotFormat="image/jpeg"
-                className="signlang_webcam"
-              />
+return (
+  <div className="signlang_detection-container">
+    <div style={{ position: "relative" }}>
+      <Webcam
+        audio={false}
+        ref={webcamRef}
+        className="signlang_webcam"
+      />
 
-              <canvas ref={canvasRef} className="signlang_canvas" />
+      <canvas ref={canvasRef} className="signlang_canvas" />
 
-              <div className="signlang_data-container">
-                <button onClick={enableCam}>
-                  {webcamRunning ? "Stop" : "Start"}
-                </button>
+      <div className="signlang_data-container">
+        <button onClick={enableCam}>
+          {webcamRunning ? "Stop" : "Start"}
+        </button>
 
-                <div className="signlang_data">
-                  <p className="gesture_output">{gestureOutput}</p>
+        <div className="signlang_data">
+          <p className="gesture_output">{gestureOutput}</p>
+          {progress ? <ProgressBar progress={progress} /> : null}
+        </div>
+      </div>
+    </div>
 
-                  {progress ? <ProgressBar progress={progress} /> : null}
-                </div>
-              </div>
-            </div>
-
-            <div className="signlang_imagelist-container">
-              <h2 className="gradient__text">Image</h2>
-
-              <div className="signlang_image-div">
-                {currentImage ? (
-                  <img src={currentImage.url} alt={`img ${currentImage.id}`} />
-                ) : (
-                  <h3 className="gradient__text">
-                    Click on the Start Button <br /> to practice with Images
-                  </h3>
-                )}
-              </div>
-            </div>
-          </>
-        ) : 
-        (
-          <div className="signlang_detection_notLoggedIn">
-
-             <h1 className="gradient__text">Please Login !</h1>
-             <img src={DisplayImg} alt="diplay-img"/>
-             <p>
-              We Save Your Detection Data to show your progress and learning in dashboard, So please Login to Test this Detection Feature.
-             </p>
-          </div>
+    <div className="signlang_imagelist-container">
+      <h2 className="gradient__text">Image</h2>
+      <div className="signlang_image-div">
+        {currentImage ? (
+          <img src={currentImage.url} alt={`img ${currentImage.id}`} />
+        ) : (
+          <h3 className="gradient__text">
+            Click on the Start Button <br /> to practice with Images
+          </h3>
         )}
       </div>
-    </>
-  );
+    </div>
+  </div>
+);
+
 };
 
 export default Detect;

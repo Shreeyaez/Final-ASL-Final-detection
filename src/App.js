@@ -11,16 +11,16 @@ import {
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
+// Toast notification helper
 const notifyMsg = (type, msg) => {
   if (type === "success") {
-    const notify = () => toast.success(msg);
-    notify();
+    toast.success(msg);
   } else {
-    const notify = () => toast.error(msg);
-    notify();
+    toast.error(msg);
   }
 };
 
+// Layout wrapper with Navbar + Footer
 const Layout = ({ children }) => {
   return (
     <>
@@ -32,10 +32,10 @@ const Layout = ({ children }) => {
 };
 
 function App() {
-  
   return (
     <div className="App">
       <Routes>
+        {/* Home Page */}
         <Route
           exact
           path="/"
@@ -46,6 +46,7 @@ function App() {
           }
         />
 
+        {/* Detect Page - direct access (no Firebase) */}
         <Route
           exact
           path="/detect"
@@ -56,19 +57,22 @@ function App() {
           }
         />
 
+        {/* Dashboard Page */}
         <Route
           exact
           path="/dashboard"
           element={
             <Layout>
-              <Dashboard/>
+              <Dashboard />
             </Layout>
           }
         />
 
+        {/* Fallback Page */}
         <Route exact path="*" element={<NotFound />} />
       </Routes>
 
+      {/* Toast Notifications */}
       <ToastContainer
         position="top-left"
         autoClose={2000}

@@ -1,4 +1,4 @@
-import firebase from "firebase/compat/app";
+/*import firebase from "firebase/compat/app";
 import "firebase/compat/auth";
 import 'firebase/compat/firestore';
 
@@ -17,4 +17,6 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 
 export { firebase, auth, db};
-
+*/
+// firebase.js (disabled for local run)
+console.log("Firebase disabled for local testing");
